@@ -158,6 +158,12 @@ def md_a_html(texto: str) -> str:
     etiqueta = r"(?:[ \t]*\{#([\w:.-]+)\})?[ \t]*$"
     texto = re.sub(r"^\$\$[ \t]*\n(.*?)\n[ \t]*\$\$" + etiqueta, formula, texto, flags=re.S | re.M)
     texto = re.sub(r"\$\$(?=\S)([^$\n]+?)\$\$" + etiqueta, formula, texto, flags=re.M)
+    # Las demás formas también son fórmulas en bloque: el TeX pegado a los $$ en varias líneas, la fórmula
+    # sangrada (dentro de una lista o de una demostración) y $$…$$ en medio de un párrafo, que lo parte.
+    # Una fórmula no cruza una línea en blanco, y el código en línea (`echo $$`) no se toca.
+    libre = re.compile(r"(?<![\\$])\$\$(?!\$)((?:(?!\n[ \t]*\n)[^$])+?)\$\$(?:[ \t]*\{#([\w:.-]+)\})?")
+    texto = "".join(trozo if trozo.startswith("`") else libre.sub(formula, trozo)
+                    for trozo in re.split(r"(`[^`\n]+`)", texto))
     salida = []
     for bloque in re.split(r"\n\s*\n", texto.strip()):
         lineas = [l for l in bloque.splitlines() if l.strip()]

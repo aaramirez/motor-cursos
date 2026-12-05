@@ -29,6 +29,29 @@ def test_formula_en_bloque_y_en_una_linea():
     assert "<p>Después" in html
 
 
+def test_formula_en_bloque_en_todas_sus_formas():
+    casos = [
+        "Antes.\n\n$$\\begin{aligned}\na&=b\\\\\nc&=d\n\\end{aligned}$$\n\nDespués.",   # TeX pegado a los $$
+        "Antes.\n\n$$\n\\begin{aligned}a&=b\\\\\nc&=d\\end{aligned}$$\n\nDespués.",     # cierra pegado
+        "Antes.\n\n   $$\n   h^++f^-=h^-+f^+ ,\n   $$\n   Después.",                      # sangrada
+        "Antes $$ a = b $$ y después.",                                                 # en medio del párrafo
+    ]
+    for texto in casos:
+        html = motor.md_a_html(texto)
+        assert 'class="math-display"' in html and "$$" not in html, texto
+        assert "Antes" in html and "pués" in html
+
+
+def test_formula_en_bloque_con_etiqueta_pegada():
+    html = motor.md_a_html("$$x^2\n+1$$ {#eq:p}")
+    assert '<div class="math-display" id="eq:p">' in html
+
+
+def test_dolares_dobles_que_no_son_formulas():
+    html = motor.md_a_html("El PID del shell: `echo $$`. Escapado: \\$\\$5.\n\nOtro párrafo con $$ suelto.")
+    assert 'class="math' not in html and "<code>echo $$</code>" in html
+
+
 def test_codigo_con_dolares_no_cambia():
     html = motor.md_a_html("```\n$x = 1\necho $x\n```")
     assert 'class="math' not in html
