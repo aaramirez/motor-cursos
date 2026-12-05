@@ -180,3 +180,25 @@ def test_pie_comun_de_todas_las_paginas():
     assert "© 2002–<span data-anio>2030</span> Alexander A. Ramírez M." in pie
     assert 'href="https://github.com/aaramirez"' in pie and "new Date().getFullYear()" in pie
     assert "Ramírez M.</a>.</span>" not in pie and "Código del sitio" not in pie and "Sitio publicado" not in pie
+
+
+def test_tildes_de_un_traceback_no_cierran_el_bloque(tmp_path):
+    # Python 3.13+ subraya con líneas que empiezan con ~~~: dentro de un bloque ``` no son una cerca.
+    from motor.bloques import Fuentes, render_cuerpo
+    from motor.temario import _sin_titulo
+    f = Fuentes(tmp_path / "figuras", tmp_path / "labs")
+    lineas = ["## Uno", "", "```python", "    total = venta / 0", "            ~~~~~~^~~", "```", "", "## Dos", "texto"]
+    html = render_cuerpo(f, lineas)
+    assert html.count("<section>") == 2 and "<h2>Dos</h2>" in html
+    assert _sin_titulo(["```", "   ~~~^", "# Windows", "```", "# Título"]) == ["```", "   ~~~^", "# Windows", "```"]
+
+
+def test_cerca_cierra_solo_con_la_misma_cerca(tmp_path):
+    from motor.bloques import cerca
+    assert cerca("```python", None) == "```"
+    assert cerca("   ~~~^^^", "```") == "```"      # sigue abierto
+    assert cerca("``", "```") == "```"             # otra cerca: sigue abierto
+    assert cerca("````", "```") == "```"           # un ejemplo con cuatro, dentro de uno con tres
+    assert cerca("```  ", "```") is None           # la misma cerca, sola: cierra
+    assert cerca("~~~", None) == "~~~" and cerca("```", "~~~") == "~~~"
+    assert cerca("texto", None) is None

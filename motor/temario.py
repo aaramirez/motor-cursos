@@ -64,10 +64,10 @@ def _ficha(ruta: Path) -> tuple[dict, list[str]]:
 
 def _sin_titulo(lineas: list[str]) -> list[str]:
     """Quita el título # del capítulo, pero no los rótulos «# Windows»… de dentro de los bloques de código."""
-    salida, en_codigo = [], False
+    from .bloques import cerca
+    salida, en_codigo = [], None
     for l in lineas:
-        if l.lstrip().startswith(("```", "~~~")):
-            en_codigo = not en_codigo
+        en_codigo = cerca(l, en_codigo)
         if en_codigo or not l.startswith("# "):
             salida.append(l)
     return salida

@@ -123,15 +123,30 @@ def directiva(fuentes: Fuentes, nombre: str, attrs: dict, texto: str, scripts: l
     return ""
 
 
+def cerca(linea: str, abierta: str | None) -> str | None:
+    """Estado de un bloque de código después de `linea`: la cerca que lo abrió («```», «~~~~»…) o None.
+
+    Abre una línea que empieza con tres o más ` o ~. Cierra solo una línea que es exactamente la misma cerca,
+    como en md_a_html: el subrayado «~~~^^^» de un error de Python 3.13 no cierra un bloque ```, y un ejemplo
+    con ```` dentro de un bloque ``` tampoco.
+    """
+    s = linea.strip()
+    if abierta is None:
+        m = re.match(r"(`{3,}|~{3,})", s)
+        return m.group(1) if m else None
+    if s == abierta:
+        return None
+    return abierta
+
+
 def cuerpo(ruta: Path) -> list[str]:
     """Líneas del archivo sin el front matter ni el título H1 (los comentarios # del código se conservan)."""
     lineas = ruta.read_text(encoding="utf-8").splitlines()
     if lineas and lineas[0] == "---":
         lineas = lineas[lineas.index("---", 1) + 1:]
-    salida, en_codigo = [], False
+    salida, en_codigo = [], None
     for l in lineas:
-        if l.startswith("```"):
-            en_codigo = not en_codigo
+        en_codigo = cerca(l, en_codigo)
         if en_codigo or not l.startswith("# "):
             salida.append(l)
     return salida
@@ -155,11 +170,11 @@ def render_cuerpo(fuentes: Fuentes, lineas: list[str], scripts: list | None = No
                 actual["partes"].append(f'<div class="prose">{html_}</div>')
         texto.clear()
 
-    i, en_codigo = 0, False
+    i, en_codigo = 0, None
     while i < len(lineas):
         l = lineas[i]
-        if l.lstrip().startswith(("```", "~~~")):
-            en_codigo = not en_codigo
+        if (nueva := cerca(l, en_codigo)) != en_codigo:
+            en_codigo = nueva
             texto.append(l)
         elif en_codigo:
             texto.append(l)
