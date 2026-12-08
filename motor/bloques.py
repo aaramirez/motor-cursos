@@ -58,7 +58,8 @@ def directiva(fuentes: Fuentes, nombre: str, attrs: dict, texto: str, scripts: l
     if nombre == "lab":
         id_ = attrs.get("id", "")
         frag = fuentes.labs / f"{id_}.html"
-        cuerpo = frag.read_text(encoding="utf-8") if frag.exists() else ""
+        cuerpo = frag.read_text(encoding="utf-8") if frag.exists() else \
+            f'<p class="falta">Laboratorio {e(id_)} en preparación</p>'
         scripts += re.findall(r"<script>.*?</script>", cuerpo, flags=re.S)
         cuerpo = re.sub(r"<script>.*?</script>", "", cuerpo, flags=re.S).strip()
         lineas = texto.splitlines() or [""]

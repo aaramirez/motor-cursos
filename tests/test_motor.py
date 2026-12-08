@@ -28,6 +28,18 @@ def test_bloques_practica_e_investiga_usan_la_unidad_del_curso(tmp_path):
     assert "no se responden en el módulo" in html
 
 
+def test_diagrama_y_laboratorio_que_faltan_se_marcan_en_preparacion(tmp_path):
+    f = motor.Fuentes(figuras=tmp_path, labs=tmp_path)
+    lineas = ["## Uno", ':::diagrama id="01-diagrama-1"', "Pie.", ":::",
+              ':::lab id="01-lab-1"', "Título", ":::"]
+    html = motor.render_cuerpo(f, lineas, [], motor.Textos())
+    assert '<p class="falta">Diagrama 01-diagrama-1 en preparación</p>' in html
+    assert '<p class="falta">Laboratorio 01-lab-1 en preparación</p>' in html
+    (tmp_path / "01-lab-1.html").write_text("<p>listo</p>", encoding="utf-8")
+    html = motor.render_cuerpo(f, lineas, [], motor.Textos())
+    assert "Laboratorio 01-lab-1 en preparación" not in html and "<p>listo</p>" in html
+
+
 def test_pagina_con_la_identidad_del_curso_y_gtm(tmp_path):
     p = motor.Pagina(slug="uno", archivo="01-uno", numero="01", corto="Uno", titulo="Uno largo",
                      contenido="<section>X</section>", rotulo="MÓDULO 01 DE 2", scripts=["<script>a()</script>"])
