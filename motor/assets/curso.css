@@ -235,6 +235,11 @@ footer{margin-top:40px;font-size:.88rem;color:var(--muted);display:grid;gap:4px}
 .page-head{display:grid;gap:10px;padding-block:2px 4px}
 .page-head .num{font:600 .8rem var(--f-mono);color:var(--accent);letter-spacing:.06em}
 .page-head .lede{font-size:1.12rem}
+/* Descargas en Markdown, para leer el curso con un asistente de IA */
+.descargas{display:flex;flex-wrap:wrap;gap:6px 16px;margin:2px 0 0;font:500 .82rem var(--f-mono);color:var(--muted)}
+.descargas a{color:var(--accent);text-decoration:none;border-bottom:1px dashed currentColor;overflow-wrap:anywhere}
+.descargas a:hover{border-bottom-style:solid}
+.descargas.para-ia{margin-top:14px}
 main section>h2{font-size:clamp(1.3rem,2.6vw,1.65rem)}
 figure{margin:0}
 .fig{display:grid;gap:6px;min-width:0}

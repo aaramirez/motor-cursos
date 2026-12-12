@@ -1,4 +1,5 @@
 """Páginas, portada, navegación y archivos compartidos (style.css y lab.js) de un curso."""
+import atexit
 import json
 import re
 from datetime import date
@@ -6,6 +7,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .md import e
+from . import markdown
 
 AQUI = Path(__file__).resolve().parent
 PLANTILLAS = AQUI / "plantillas"
@@ -51,6 +53,18 @@ class Curso:
     extra_css: str = ""           # estilos propios del curso: se agregan al final de style.css
     sitio: str = "https://aaramirez.github.io/"  # índice de todos los cursos (enlace de la barra superior)
     pie: str = ""                 # ya no se usa: todas las páginas llevan pie_comun()
+    url: str = ""                 # dirección pública del curso; si falta, <sitio>/<carpeta de salida>/
+
+    def url_publica(self) -> str:
+        return self.url or f"{self.sitio.rstrip('/')}/{Path(self.salida).name}/"
+
+
+# Cursos cuyo escribir_assets() ya corrió en esta ejecución: sus páginas salen también en Markdown.
+_MARKDOWN: dict = {}
+
+
+def _registro(curso: "Curso") -> dict | None:
+    return _MARKDOWN.get(str(Path(curso.salida).resolve()))
 
 
 @dataclass
@@ -86,23 +100,68 @@ def _comunes(curso: Curso, t: str) -> str:
             .replace("{{META_EXTRA}}", curso.meta_extra + "\n" if curso.meta_extra else ""))
 
 
-def cabecera(p: Pagina) -> str:
+DESCARGAS = ('<p class="descargas"><a href="{archivo}.md" download>Descargar en Markdown (.md)</a>'
+             '<a href="curso-completo.md" download>El curso completo (.md)</a></p>')
+
+
+def cabecera(p: Pagina, descargas: bool = False) -> str:
     return ('<header class="page-head">' + (f'<span class="num">{p.rotulo}</span>' if p.rotulo else "")
-            + f"<h1>{p.titulo}</h1>" + (f'<p class="lede">{p.lede}</p>' if p.lede else "") + "</header>")
+            + f"<h1>{p.titulo}</h1>" + (f'<p class="lede">{p.lede}</p>' if p.lede else "")
+            + (DESCARGAS.format(archivo=p.archivo) if descargas else "") + "</header>")
+
+
+def _escribir_markdown(curso: Curso, p: Pagina, reg: dict) -> None:
+    """<archivo>.md de la página. curso-completo.md y llms.txt se escriben una vez, cuando ya están todas las
+    páginas publicadas del curso, o al terminar el proceso (cerrar_markdown) si el generador no las escribió todas."""
+    salida = Path(curso.salida)
+    texto = markdown.pagina_md(curso.nombre, curso.url_publica(), p.archivo, p.titulo, p.contenido, p.lede, p.rotulo)
+    markdown.escribir_seguro(salida / f"{p.archivo}.md", texto)
+    reg.update(curso=curso, pendiente=True)
+    reg["escritas"].add(f"{p.archivo}.html")
+    if {q[1] for q in reg["pages"][1:] if not q[4]} <= reg["escritas"]:
+        _indices(reg)
+
+
+def _indices(reg: dict) -> None:
+    curso = reg["curso"]
+    markdown.indices(Path(curso.salida), curso.nombre, curso.url_publica(), reg.get("descripcion", ""),
+                     reg["pages"], reg["etapas"])
+    reg["pendiente"] = False
+
+
+@atexit.register
+def cerrar_markdown() -> None:
+    """Escribe curso-completo.md y llms.txt de los cursos que quedaron con páginas nuevas sin índice."""
+    for reg in _MARKDOWN.values():
+        if reg.get("pendiente"):
+            _indices(reg)
 
 
 def pagina_html(curso: Curso, p: Pagina) -> str:
+    """HTML de la página. Si el curso ya escribió sus assets, deja también <archivo>.md (ver markdown.py)."""
+    reg = _registro(curso)
+    if reg is not None:
+        _escribir_markdown(curso, p, reg)
     t = _comunes(curso, _plantilla("pagina.html"))
     con_formulas = re.search(r'class="math(?:-display)?"', p.contenido + p.lede + p.titulo)
     t = t.replace("{{CABEZA}}", KATEX if con_formulas else "")
     return (t.replace("{{TITULO_PAGINA}}", p.titulo_pagina or p.corto).replace("{{DESCRIPCION}}", p.descripcion)
             .replace("{{SIMBOLOS}}", p.simbolos + "\n" if p.simbolos else "").replace("{{SLUG}}", p.slug)
-            .replace("{{CABECERA}}", cabecera(p)).replace("{{CONTENIDO}}", p.contenido)
+            .replace("{{CABECERA}}", cabecera(p, reg is not None)).replace("{{CONTENIDO}}", p.contenido)
             .replace("{{MARCAR}}", MARCAR if p.marcar else "")
             .replace("{{SCRIPTS}}", "\n".join(p.scripts)))
 
 
+PARA_IA = ('\n<p class="descargas para-ia">Para leerlo con un asistente de IA: '
+           '<a href="curso-completo.md" download>el curso completo en Markdown (.md)</a>'
+           '<a href="llms.txt">llms.txt</a></p>')
+
+
 def portada_html(curso: Curso, inicio: str, etapas: str, apendices: str, descripcion: str) -> str:
+    reg = _registro(curso)
+    if reg is not None:
+        reg["descripcion"] = descripcion
+        inicio += PARA_IA
     t = _comunes(curso, _plantilla("portada.html"))
     con_formulas = re.search(r'class="math(?:-display)?"', inicio + etapas + apendices)
     t = t.replace("{{CABEZA}}", KATEX if con_formulas else "")
@@ -150,6 +209,8 @@ def escribir_assets(curso: Curso, pages: list, etapas: list) -> None:
     if n != 1:
         raise ValueError("lab.js del motor: no encuentro los marcadores de CURSO, PAGES y ETAPAS")
     (destino / "lab.js").write_text(js, encoding="utf-8")
+    _MARKDOWN[str(Path(curso.salida).resolve())] = {"pages": pages, "etapas": etapas, "descripcion": "",
+                                                     "escritas": set(), "pendiente": False}
 
 
 def escribir(ruta: Path, texto: str) -> None:
@@ -158,4 +219,4 @@ def escribir(ruta: Path, texto: str) -> None:
 
 
 __all__ = ["Curso", "Pagina", "cabecera", "pagina_html", "portada_html", "tarjeta", "bloque_etapa",
-           "datos_navegacion", "escribir_assets", "escribir", "e"]
+           "datos_navegacion", "escribir_assets", "escribir", "e", "cerrar_markdown"]

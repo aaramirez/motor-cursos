@@ -129,6 +129,7 @@ def generar(fuente: Path, sitio: Path | None = None) -> int:
     css = fuente / "curso.css"
     cfg = Curso(salida=sitio, nombre=nombre, marca=t["marca"], eyebrow=t["eyebrow"], prefijo=t["prefijo"],
                 meta_extra='<meta name="claude:viewport-fit-sides" content="cover">',
+                url=f"https://aaramirez.github.io/{t['slug']}/",
                 extra_css=css.read_text(encoding="utf-8") if css.exists() else "")
     fuentes = Fuentes(figuras=fuente / "figuras", labs=fuente / "labs")
     textos = Textos()
