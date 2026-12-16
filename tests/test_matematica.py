@@ -169,3 +169,11 @@ def test_katex_solo_en_paginas_con_formulas(tmp_path):
 def test_lab_js_dibuja_las_formulas():
     js = (Path(motor.__file__).parent / "assets" / "lab.js").read_text(encoding="utf-8")
     assert "function renderMath(" in js and "katex.render(" in js
+
+
+def test_regla_de_figuras_no_toca_el_svg_de_katex():
+    # KaTeX dibuja la raíz con un <svg> dentro del pie de figura; la regla de tamaño de las figuras
+    # (width:100%, height:auto) lo borraba.
+    css = (Path(motor.__file__).parent / "assets" / "curso.css").read_text(encoding="utf-8")
+    assert ".fig svg{" not in css
+    assert ".fig svg:not(.katex svg){" in css

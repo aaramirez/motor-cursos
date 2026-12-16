@@ -344,7 +344,8 @@ details.stage+details.stage{margin-top:-20px}
 .analogia p,.caso p,.ml p{margin:0}
 .fig{margin:0;display:grid;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
 .fig .lienzo{overflow-x:auto}
-.fig svg{display:block;width:100%;height:auto;font-family:var(--f-display)}
+/* :not(.katex svg): las fórmulas de los pies de figura dibujan la raíz con SVG propio de KaTeX */
+.fig svg:not(.katex svg){display:block;width:100%;height:auto;font-family:var(--f-display)}
 .fig figcaption{font-size:.9rem;color:var(--muted);line-height:1.45}
 .fig .falta{color:var(--muted);font-style:italic}
 .fig .t{fill:var(--ink);font-size:13px}
