@@ -32,11 +32,13 @@ function frame(ctx,w,h,v){
   ctx.strokeStyle=tok('--muted');ctx.lineWidth=1.2;
   if(y0<=0&&y1>=0){ctx.beginPath();ctx.moveTo(p.l,Y(0));ctx.lineTo(p.l+pw,Y(0));ctx.stroke();}
   if(x0<=0&&x1>=0){ctx.beginPath();ctx.moveTo(X(0),p.t);ctx.lineTo(X(0),p.t+ph);ctx.stroke();}
+  // v.etiqueta: formato de las marcas de los ejes (coma decimal, múltiplos de π…); sin ella, short
+  const et=v.etiqueta||short;
   ctx.font='11px '+tok('--f-mono');ctx.fillStyle=tok('--muted');
   ctx.textAlign='center';ctx.textBaseline='top';
-  for(let x=Math.ceil(x0/sx)*sx;x<=x1+1e-9;x+=sx)ctx.fillText(short(x),X(x),p.t+ph+5);
+  for(let x=Math.ceil(x0/sx)*sx;x<=x1+1e-9;x+=sx)ctx.fillText(et(x),X(x),p.t+ph+5);
   ctx.textAlign='right';ctx.textBaseline='middle';
-  for(let y=Math.ceil(y0/sy)*sy;y<=y1+1e-9;y+=sy)ctx.fillText(short(y),p.l-5,Y(y));
+  for(let y=Math.ceil(y0/sy)*sy;y<=y1+1e-9;y+=sy)ctx.fillText(et(y),p.l-5,Y(y));
   return {X,Y,IX,IY,x0,x1,y0,y1,p,pw,ph,clip(){ctx.save();ctx.beginPath();ctx.rect(p.l,p.t,pw,ph);ctx.clip();}};
 }
 function curve(ctx,F,f,color,lw,dash){

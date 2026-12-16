@@ -1,6 +1,11 @@
 """Fórmulas, enunciados numerados, referencias cruzadas y bloques de los libros de matemática."""
+import json
+import shutil
+import subprocess
 import sys
 from pathlib import Path
+
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import motor  # noqa: E402
@@ -177,3 +182,26 @@ def test_regla_de_figuras_no_toca_el_svg_de_katex():
     css = (Path(motor.__file__).parent / "assets" / "curso.css").read_text(encoding="utf-8")
     assert ".fig svg{" not in css
     assert ".fig svg:not(.katex svg){" in css
+
+
+def _marcas_de_frame(opciones: str) -> list:
+    # Corre la función frame de lab.js en Node con un contexto falso y devuelve los textos de las marcas.
+    js = (Path(motor.__file__).parent / "assets" / "lab.js").read_text(encoding="utf-8")
+    trozo = js[js.index("const short="):js.index("\n", js.index("const short="))]
+    trozo += "\n" + js[js.index("function niceStep("):js.index("function curve(")]
+    prueba = (
+        "const tok=()=>'';const textos=[];"
+        "const ctx=new Proxy({fillText:t=>textos.push(t)},{get:(o,k)=>k in o?o[k]:()=>{},set:()=>true});\n"
+        + trozo + f"\nframe(ctx,400,300,{opciones});console.log(JSON.stringify(textos));"
+    )
+    r = subprocess.run(["node", "-e", prueba], capture_output=True, text=True, encoding="utf-8")
+    assert r.returncode == 0, r.stderr
+    return json.loads(r.stdout)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="sin Node")
+def test_frame_acepta_un_formato_para_las_marcas():
+    # Sin etiqueta: como siempre (punto decimal). Con etiqueta: la función del curso, p. ej. coma decimal.
+    assert "0.5" in _marcas_de_frame("{x0:-1,x1:1,y0:-1,y1:1,sx:0.5,sy:0.5}")
+    coma = _marcas_de_frame("{x0:-1,x1:1,y0:-1,y1:1,sx:0.5,sy:0.5,etiqueta:n=>String(n).replace('.',',')}")
+    assert "0,5" in coma and "0.5" not in coma
