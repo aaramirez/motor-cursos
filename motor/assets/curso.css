@@ -343,7 +343,10 @@ details.stage+details.stage{margin-top:-20px}
 .caso>b:first-child{font-family:var(--f-display);font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;color:var(--warm)}
 .analogia p,.caso p,.ml p{margin:0}
 .fig{margin:0;display:grid;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
-.fig .lienzo{overflow-x:auto}
+/* Buena práctica: la figura se reduce al ancho de la pantalla, nunca se desliza de lado dentro de su recuadro.
+   Anula el min-width que traen en línea las figuras antiguas. */
+.fig .lienzo{overflow:hidden}
+.fig .lienzo svg:not(.katex svg){min-width:0 !important;max-width:100%}
 /* :not(.katex svg): las fórmulas de los pies de figura dibujan la raíz con SVG propio de KaTeX */
 .fig svg:not(.katex svg){display:block;width:100%;height:auto;font-family:var(--f-display)}
 .fig figcaption{font-size:.9rem;color:var(--muted);line-height:1.45}

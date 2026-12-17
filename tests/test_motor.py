@@ -214,3 +214,10 @@ def test_cerca_cierra_solo_con_la_misma_cerca(tmp_path):
     assert cerca("```  ", "```") is None           # la misma cerca, sola: cierra
     assert cerca("~~~", None) == "~~~" and cerca("```", "~~~") == "~~~"
     assert cerca("texto", None) is None
+
+
+def test_figuras_se_reducen_al_ancho_sin_desplazamiento_lateral():
+    # Decisión del usuario (2026-12-16): la figura se reduce al ancho de la pantalla; nunca se desliza de lado.
+    css = (Path(__file__).resolve().parent.parent / "motor" / "assets" / "curso.css").read_text(encoding="utf-8")
+    assert ".fig .lienzo{overflow-x:auto}" not in css
+    assert ".fig .lienzo svg:not(.katex svg){min-width:0 !important;max-width:100%}" in css
