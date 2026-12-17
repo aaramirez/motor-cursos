@@ -64,6 +64,10 @@ def numerar(html: str, num: Numeracion) -> str:
     return _MARCA.sub(reemplazar, html)
 
 
+def _sin_html(archivo: str) -> str:
+    return archivo[:-5] if archivo.endswith(".html") else archivo
+
+
 def resolver_refs(html: str, refs: dict, archivo: str = "") -> str:
     """[@id] → enlace al enunciado o a la ecuación, en esta página o en la de otro capítulo."""
     def enlazar(m):
@@ -71,7 +75,9 @@ def resolver_refs(html: str, refs: dict, archivo: str = "") -> str:
         if id_ not in refs:
             return f'<span class="ref falta">[?{e(id_)}]</span>'
         texto, destino = refs[id_]
-        href = f"#{id_}" if not destino or destino == archivo else f"{destino}.html#{id_}"
+        # Los generadores pasan el archivo con o sin «.html»: se normaliza para no escribir «x.html.html».
+        destino, aqui = _sin_html(destino), _sin_html(archivo)
+        href = f"#{id_}" if not destino or destino == aqui else f"{destino}.html#{id_}"
         return f'<a class="ref" href="{e(href)}">{texto}</a>'
     return _REF.sub(enlazar, html)
 
@@ -84,7 +90,7 @@ def indice_enunciados(registro: list) -> str:
     partes = []
     for capitulo, filas in grupos.items():
         items = "".join(
-            f'<li><a href="{e(r["archivo"])}.html#{e(r["id"])}"><b>{r["etiqueta"]}</b> {r["nombre"]}</a></li>'
+            f'<li><a href="{e(_sin_html(r["archivo"]))}.html#{e(r["id"])}"><b>{r["etiqueta"]}</b> {r["nombre"]}</a></li>'
             if r["id"] else f'<li><b>{r["etiqueta"]}</b> {r["nombre"]}</li>' for r in filas)
         titulo = f"<h3>Capítulo {e(capitulo)}</h3>" if capitulo else ""
         partes.append(f'{titulo}<ul class="indice-enunciados">{items}</ul>')

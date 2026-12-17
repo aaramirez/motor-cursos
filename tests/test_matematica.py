@@ -205,3 +205,15 @@ def test_frame_acepta_un_formato_para_las_marcas():
     assert "0.5" in _marcas_de_frame("{x0:-1,x1:1,y0:-1,y1:1,sx:0.5,sy:0.5}")
     coma = _marcas_de_frame("{x0:-1,x1:1,y0:-1,y1:1,sx:0.5,sy:0.5,etiqueta:n=>String(n).replace('.',',')}")
     assert "0,5" in coma and "0.5" not in coma
+
+
+def test_referencia_a_otro_capitulo_no_duplica_la_extension():
+    # [@id] queda como \x03id\x03 tras numerar(). temario.py y medida pasan el archivo con «.html»; el enlace salía «02-x.html.html#id».
+    refs = {"c02-def": ("Definición 2.1", "02-x.html")}
+    for archivo in ("03-y.html", "03-y"):
+        html = motor.resolver_refs("ver \x03c02-def\x03", refs, archivo)
+        assert 'href="02-x.html#c02-def"' in html and ".html.html" not in html
+    assert 'href="#c02-def"' in motor.resolver_refs("\x03c02-def\x03", refs, "02-x.html")
+    assert 'href="#c02-def"' in motor.resolver_refs("\x03c02-def\x03", {"c02-def": ("D", "02-x")}, "02-x.html")
+    reg = [{"capitulo": "2", "archivo": "02-x.html", "id": "c02-def", "etiqueta": "Definición 2.1", "nombre": ""}]
+    assert 'href="02-x.html#c02-def"' in motor.indice_enunciados(reg)
