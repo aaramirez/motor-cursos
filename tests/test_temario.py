@@ -102,3 +102,19 @@ def test_aviso_en_portada_temario_y_capitulos(tmp_path):
     for archivo in ("index.html", "temario.html", "01-uno.html"):
         html = (tmp_path / "prueba" / archivo).read_text(encoding="utf-8")
         assert 'class="aviso-curado"' in html and "proceso de curado" in html, archivo
+
+
+def test_lede_del_capitulo_admite_markdown_y_formulas(tmp_path):
+    fuente = tmp_path / "prueba-source"
+    (fuente / "capitulos").mkdir(parents=True)
+    (fuente / "temario.yml").write_text(yaml.safe_dump(TEMARIO, allow_unicode=True), encoding="utf-8")
+    (fuente / "capitulos" / "01-uno.md").write_text(
+        '---\ntitulo: "Uno"\nlede: "El **estadístico** y la $t$ de Student, con *score* y [cap. 2](02-dos.html)."\n---\n\n'
+        "# Uno\n\n## Sección A\n\nTexto sin fórmulas.\n", encoding="utf-8")
+    generar(fuente, tmp_path / "prueba")
+    html = (tmp_path / "prueba" / "01-uno.html").read_text(encoding="utf-8")
+    lede = html.split('<p class="lede">', 1)[1].split("</p>", 1)[0]
+    assert "<b>estadístico</b>" in lede and "<i>score</i>" in lede and "**" not in lede
+    assert '<span class="math">t</span>' in lede and "$" not in lede
+    assert '<a href="02-dos.html">cap. 2</a>' in lede
+    assert "katex" in html.lower()  # la fórmula de la entrada basta para cargar KaTeX

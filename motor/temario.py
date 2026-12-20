@@ -19,7 +19,7 @@ import yaml
 
 from .bloques import Fuentes, Textos, render_cuerpo
 from .matematica import Numeracion, resolver_refs
-from .md import e
+from .md import _inline, e
 from .sitio import (Curso, Pagina, bloque_etapa, datos_navegacion, escribir, escribir_assets, pagina_html,
                     portada_html)
 
@@ -151,7 +151,8 @@ def generar(fuente: Path, sitio: Path | None = None) -> int:
                 ficha, lineas = _ficha(ruta)
                 num = Numeracion(capitulo=str(i), archivo=f"{archivo}.html", refs=refs, registro=registro)
                 p.contenido = render_cuerpo(fuentes, _sin_titulo(lineas), p.scripts, textos=textos, num=num)
-                p.titulo, p.lede = ficha.get("titulo", c["titulo"]), ficha.get("lede", "")
+                # La entrada admite el Markdown en línea del cuerpo: **negrita**, *cursiva*, $fórmula$, enlaces
+                p.titulo, p.lede = ficha.get("titulo", c["titulo"]), _inline(ficha.get("lede", ""))
                 p.titulo_pagina = f"{c['corto']} · {nombre}"
                 p.resumen = ficha.get("resumen", c["resumen"])
             paginas.append(p)
