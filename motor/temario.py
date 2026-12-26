@@ -8,6 +8,8 @@ Campos de temario.yml:
   slug, nombre, marca, eyebrow, prefijo, descripcion, lede_temario   (obligatorios)
   rotulo_patron     título del cierre de cada capítulo en temario.html («El patrón que nace aquí»)
   rotulo_caso       rótulo de los recuadros :::caso-real (por omisión «Un caso real»)
+  recuadros         recuadros propios del curso: {nombre: [clase, rótulo]}; `:::nombre` sale como
+                    <div class="clase"><b>rótulo</b>…</div> y el curso lo estiliza en su curso.css
   aviso             nota que se muestra arriba en la portada, la tabla de contenido y cada capítulo
   titular, entrada, para_quien, como   la portada, si el curso no tiene inicio.html
   partes: [{numero, nombre, idea?, capitulos: [{slug, corto, titulo, resumen, secciones, labs?, practicas?, patron?}]}]
@@ -134,6 +136,8 @@ def generar(fuente: Path, sitio: Path | None = None) -> int:
     fuentes = Fuentes(figuras=fuente / "figuras", labs=fuente / "labs")
     textos = Textos()
     textos.recuadros["caso-real"] = ("caso", t.get("rotulo_caso", "Un caso real"))
+    for nombre_r, (clase, rotulo) in (t.get("recuadros") or {}).items():
+        textos.recuadros[nombre_r] = (clase, rotulo)
 
     refs, registro, paginas, i = {}, [], [], 0
     for parte in t["partes"]:

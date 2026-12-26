@@ -92,6 +92,20 @@ def test_caso_real_con_rotulo_generico(tmp_path):
     assert "Un caso real" in html and "Así lo hace un operador" not in html
 
 
+def test_recuadros_propios_del_curso(tmp_path):
+    fuente = tmp_path / "prueba-source"
+    (fuente / "capitulos").mkdir(parents=True)
+    t = {**TEMARIO, "recuadros": {"ficha": ["ficha", "Ficha"]}}
+    (fuente / "temario.yml").write_text(yaml.safe_dump(t, allow_unicode=True), encoding="utf-8")
+    (fuente / "capitulos" / "01-uno.md").write_text(
+        '---\ntitulo: "Uno"\n---\n\n# Uno\n\n## A\n\n:::ficha\n**Tu quoque**\n\n- **Señal:** «tú también».\n:::\n',
+        encoding="utf-8")
+    generar(fuente, tmp_path / "prueba")
+    html = (tmp_path / "prueba" / "01-uno.html").read_text(encoding="utf-8")
+    assert '<div class="ficha"><b>Ficha</b>' in html and "<li><b>Señal:</b>" in html
+    assert ":::ficha" not in html
+
+
 def test_aviso_en_portada_temario_y_capitulos(tmp_path):
     fuente = tmp_path / "prueba-source"
     (fuente / "capitulos").mkdir(parents=True)
