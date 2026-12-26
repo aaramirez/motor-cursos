@@ -207,6 +207,22 @@ def test_frame_acepta_un_formato_para_las_marcas():
     assert "0,5" in coma and "0.5" not in coma
 
 
+@pytest.mark.skipif(shutil.which("node") is None, reason="sin Node")
+def test_frame_ensancha_el_margen_si_una_marca_no_cabe():
+    # Cada letra mide 6,6 px: «0.5» cabe en los 34 px de siempre; una marca de 5 letras (10⁻¹²) pide 40.
+    js = (Path(motor.__file__).parent / "assets" / "lab.js").read_text(encoding="utf-8")
+    trozo = js[js.index("const short="):js.index("\n", js.index("const short="))]
+    trozo += "\n" + js[js.index("function niceStep("):js.index("function curve(")]
+    prueba = (
+        "const tok=()=>'';const ctx=new Proxy({measureText:t=>({width:6.6*t.length})},{get:(o,k)=>k in o?o[k]:()=>{},set:()=>true});\n"
+        + trozo + "\nconst m=(w,o)=>{const F=frame(ctx,w,300,{x0:0,x1:1,y0:0,y1:1,sx:.5,sy:.5,...o});return [F.p.l,F.pw,F.X(0)];};"
+        "console.log(JSON.stringify([m(400,{}),m(400,{etiqueta:()=>'12345'}),m(200,{etiqueta:()=>'x'.repeat(40)})]));"
+    )
+    r = subprocess.run(["node", "-e", prueba], capture_output=True, text=True, encoding="utf-8")
+    assert r.returncode == 0, r.stderr
+    assert json.loads(r.stdout) == [[34, 356, 34], [40, 350, 40], [50, 140, 50]]
+
+
 def test_referencia_a_otro_capitulo_no_duplica_la_extension():
     # [@id] queda como \x03id\x03 tras numerar(). temario.py y medida pasan el archivo con «.html»; el enlace salía «02-x.html.html#id».
     refs = {"c02-def": ("Definición 2.1", "02-x.html")}

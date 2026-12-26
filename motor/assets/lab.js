@@ -19,7 +19,13 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(rerenderAll);
 
 function niceStep(range){const raw=range/8;const m=Math.pow(10,Math.floor(Math.log10(raw)));const n=raw/m;return (n<1.5?1:n<3?2:n<7?5:10)*m;}
 function frame(ctx,w,h,v){
-  const p={l:34,r:10,t:10,b:22};const pw=w-p.l-p.r,ph=h-p.t-p.b;
+  const p={l:34,r:10,t:10,b:22};
+  // v.etiqueta: formato de las marcas de los ejes (coma decimal, múltiplos de π, potencias de 10…); sin ella, short
+  const et=v.etiqueta||short;
+  ctx.font='11px '+tok('--f-mono');
+  // Si una marca vertical no cabe (10⁻¹², 0,00001), el margen izquierdo crece lo justo, hasta un cuarto del ancho
+  if(!v.equal&&ctx.measureText){const s=v.sy||niceStep(v.y1-v.y0);let m=0;for(let y=Math.ceil(v.y0/s)*s;y<=v.y1+1e-9;y+=s)m=Math.max(m,(ctx.measureText(et(y))||{}).width||0);p.l=Math.max(p.l,Math.min(Math.ceil(m)+7,Math.round(w/4)));}
+  const pw=w-p.l-p.r,ph=h-p.t-p.b;
   let x0=v.x0,x1=v.x1,y0=v.y0,y1=v.y1;
   if(v.equal){const s=(x1-x0)/pw;const half=ph*s/2;const cy=v.cy||0;y0=cy-half;y1=cy+half;}
   const X=x=>p.l+(x-x0)/(x1-x0)*pw,Y=y=>p.t+(y1-y)/(y1-y0)*ph;
@@ -32,9 +38,7 @@ function frame(ctx,w,h,v){
   ctx.strokeStyle=tok('--muted');ctx.lineWidth=1.2;
   if(y0<=0&&y1>=0){ctx.beginPath();ctx.moveTo(p.l,Y(0));ctx.lineTo(p.l+pw,Y(0));ctx.stroke();}
   if(x0<=0&&x1>=0){ctx.beginPath();ctx.moveTo(X(0),p.t);ctx.lineTo(X(0),p.t+ph);ctx.stroke();}
-  // v.etiqueta: formato de las marcas de los ejes (coma decimal, múltiplos de π…); sin ella, short
-  const et=v.etiqueta||short;
-  ctx.font='11px '+tok('--f-mono');ctx.fillStyle=tok('--muted');
+  ctx.fillStyle=tok('--muted');
   ctx.textAlign='center';ctx.textBaseline='top';
   for(let x=Math.ceil(x0/sx)*sx;x<=x1+1e-9;x+=sx)ctx.fillText(et(x),X(x),p.t+ph+5);
   ctx.textAlign='right';ctx.textBaseline='middle';
