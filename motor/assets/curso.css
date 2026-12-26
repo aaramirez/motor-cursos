@@ -459,6 +459,9 @@ section{grid-template-columns:minmax(0,1fr)}
 /* ---- Libros de matemática: fórmulas, enunciados, demostraciones, ejercicios y prompts ---- */
 .math-display{display:block;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:6px 2px;margin:4px 0;text-align:center}
 .math-display .katex-display{margin:0}
+/* Fórmula que no cabe en el celular: lab.js le pone .partida y KaTeX la corta después de una relación o de una operación */
+.partida .katex-display>.katex{white-space:normal}
+.partida .katex-display>.katex>.katex-html>.base,.partida .katex-display>.katex>.katex-html>.newline{margin-block:.18em}
 .math-display.con-numero{display:flex;align-items:center;gap:10px;overflow:visible;padding:6px 0}
 .math-display.con-numero .formula{flex:1 1 0;width:0;min-width:0;overflow-x:auto;overflow-y:hidden}
 .math-display.con-numero .eq-num{flex:none;font:500 .92rem var(--f-mono);color:var(--muted)}

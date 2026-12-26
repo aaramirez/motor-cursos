@@ -189,10 +189,44 @@ function renderMath(raiz){
       destino=document.createElement('span');destino.className='formula';
       const n=document.createElement('span');n.className='eq-num';n.textContent='('+m[1]+')';
       el.append(destino,n);}
-    try{katex.render(m?tex.slice(0,m.index):tex,destino,{displayMode:display,throwOnError:false,output:'htmlAndMathml'});}
-    catch(err){destino.textContent=tex;}
+    const cuerpo=m?tex.slice(0,m.index):tex;
+    try{pintar(destino,cuerpo,display);}
+    catch(err){destino.textContent=tex;return;}
+    if(display){destino._tex=cuerpo;if(ajuste)ajuste.observe(destino);}
   });
 }
+const pintar=(el,tex,display)=>katex.render(tex,el,{displayMode:display,throwOnError:false,output:'htmlAndMathml'});
+/* Fórmula en bloque que no cabe (celular): 1) letra hasta un 15 % menor; 2) se parte en los \quad del primer nivel y,
+   si hace falta, después de un signo de relación u operación; 3) letra hasta un 30 % menor. Una matriz que aún no quepa se desliza. */
+const partes=tex=>{let n=0,izq=0,sal='';const R=/\\begin\b|\\end\b|\\left\b|\\right\b|\\q?quad\b|\\[^a-zA-Z]|\\[a-zA-Z]+|[{}]|[^\\{}]+/g;
+  for(const [s] of tex.matchAll(R)){
+    if(s==='{'||s==='\\begin')n++;else if(s==='}'||s==='\\end')n--;else if(s==='\\left')izq++;else if(s==='\\right')izq--;
+    sal+=(s==='\\quad'||s==='\\qquad')&&!n&&!izq?'\\\\ ':s==='\\ '&&!n&&!izq?'\\ \\allowbreak ':s;}
+  return sal.replace(/(\\\\\s*){2,}/g,'\\\\ ').replace(/^\s*\\\\\s*|\s*\\\\\s*$/g,'');};
+/* Un bloque alineado (aligned) completo pasa a líneas sueltas: cada fila, y cada par de columnas, en su línea */
+const filas=tex=>{const m=tex.match(/^\s*\\begin\{(aligned|gathered|split)\}([\s\S]*)\\end\{\1\}\s*([.,;]?)\s*$/);if(!m||/\\(begin|end)\{\1\}/.test(m[2]))return null;
+  let n=0,col=0,sal='';
+  for(const [s] of m[2].matchAll(/\\begin\b|\\end\b|\\\\(?:\[[^\]]*\])?|\\[^a-zA-Z]|\\[a-zA-Z]+|[{}&]|[^\\{}&]+/g)){
+    if(s==='{'||s==='\\begin')n++;else if(s==='}'||s==='\\end')n--;
+    if(!n&&s.startsWith('\\\\')){sal+='\\\\ ';col=0;}
+    else if(!n&&s==='&'){col++;sal+=col%2?' ':'\\\\ ';}
+    else sal+=s;}
+  return partes(sal.replace(/\\\\\s*(?=\\\\)/g,'')+m[3]);};
+const cabe=el=>el.scrollWidth<=el.clientWidth+1;
+const encoger=(el,min)=>{const k=Math.floor(100*(el.clientWidth-3)/el.scrollWidth)/100;if(k<min&&min>.7)return false;el.style.fontSize=Math.max(k,min)+'em';return k>=min;};
+function ajustar(el){
+  const w=el.clientWidth;if(!w||el._ancho===w)return;el._ancho=w;
+  el.style.fontSize='';
+  if(el.classList.contains('partida')){el.classList.remove('partida');pintar(el,el._tex,true);}
+  const f=filas(el._tex);
+  if(cabe(el)||encoger(el,f?.7:.85)&&cabe(el))return;
+  el.style.fontSize='';el.classList.add('partida');
+  const t=f||partes(el._tex);if(t!==el._tex)pintar(el,t,true);
+  if(!cabe(el))encoger(el,.7);
+}
+const ajuste=window.ResizeObserver?new ResizeObserver(es=>requestAnimationFrame(()=>es.forEach(e=>ajustar(e.target)))):null;
+/* Las fuentes de KaTeX llegan después y cambian los anchos: se mide otra vez */
+if(ajuste&&document.fonts){let t;document.fonts.addEventListener('loadingdone',()=>{clearTimeout(t);t=setTimeout(()=>document.querySelectorAll('.math-display[data-tex]').forEach(d=>{const el=d.querySelector(':scope>.formula')||d;el._ancho=0;if(el._tex)ajustar(el);}),60);});}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>renderMath());else renderMath();
 
 window.Lab={$,tok,fmt,short,num,canvasWidget,frame,curve,seg,ring,dot,arrow,label,hexRgb,lerp,bindOut,wide,renderMath};

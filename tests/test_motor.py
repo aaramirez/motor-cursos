@@ -1,3 +1,6 @@
+import json
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -228,3 +231,24 @@ def test_figuras_a_todo_el_ancho_en_celular_y_con_boton_ampliar():
     js = (Path(motor.__file__).parent / "assets" / "lab.js").read_text(encoding="utf-8")
     assert "section>.fig{--sangria:" in css and ".visor .fig{display:block;overflow:auto" in css
     assert "Ampliar la figura" in js and "showModal" in js
+
+
+def test_formulas_que_no_caben_se_encogen_o_se_parten():
+    base = Path(motor.__file__).parent / "assets"
+    js = (base / "lab.js").read_text(encoding="utf-8")
+    assert ".partida .katex-display>.katex{white-space:normal}" in (base / "curso.css").read_text(encoding="utf-8")
+    assert "new ResizeObserver" in js and "'loadingdone'" in js
+    node = shutil.which("node")
+    if not node:
+        return
+    trozo = js[js.index("const partes=tex=>"):js.index("const cabe=el=>")]
+    casos = [r"a=b,\qquad c=d", r"\left(a\quad b\right)\quad c", r"\begin{cases}1&\quad x\\2\end{cases}",
+             r"\begin{aligned}a&=b,&&c\\[4pt]&=d\end{aligned}.", r"\{a\},\ \{b\}"]
+    r = subprocess.run([node, "-e", trozo + "console.log(JSON.stringify(" + json.dumps(casos) +
+                        ".map(t=>[partes(t),filas(t)])))"], capture_output=True, text=True, encoding="utf-8")
+    s = [[x and " ".join(x.split()) for x in par] for par in json.loads(r.stdout)]
+    assert s[0] == [r"a=b,\\ c=d", None]
+    assert s[1][0] == r"\left(a\quad b\right)\\ c"            # dentro de \left…\right no se parte
+    assert s[2] == [casos[2], None]                            # un \begin{cases} no se toca
+    assert s[3][1] == r"a =b,\\ c\\ =d."
+    assert r"\allowbreak" in s[4][0]
