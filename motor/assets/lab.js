@@ -144,6 +144,36 @@ function sync(){
   sync();
 })();
 
+/* Figuras: si la letra más pequeña queda por debajo de 11 px, un botón la abre a pantalla completa con letra legible */
+(function(){
+  const LEGIBLE=11,COMODA=14;let visor=null,hoja,copia,vb,ancho;
+  const letra=svg=>{const v=svg.viewBox.baseVal.width;if(!v)return null;
+    let m=Infinity;svg.querySelectorAll('text').forEach(t=>{if(t.textContent.trim())m=Math.min(m,parseFloat(getComputedStyle(t).fontSize));});
+    return m<Infinity?{v,m}:null;};
+  const medir=()=>document.querySelectorAll('main .fig>.lienzo>svg').forEach(svg=>{
+    const w=svg.getBoundingClientRect().width,l=letra(svg);if(!w||!l)return;
+    const f=svg.closest('.fig');let b=f.querySelector('.ampliar');
+    if(!b){if(l.m*w/l.v>=LEGIBLE)return;b=document.createElement('button');b.type='button';b.className='ampliar';b.textContent='Ampliar la figura';
+      f.querySelector('.lienzo').after(b);b.addEventListener('click',()=>abrir(svg));}
+    b.hidden=l.m*w/l.v>=LEGIBLE;});
+  const poner=w=>{const cx=(hoja.scrollLeft+hoja.clientWidth/2)/hoja.scrollWidth,cy=(hoja.scrollTop+hoja.clientHeight/2)/hoja.scrollHeight;
+    ancho=Math.max(200,Math.min(w,vb*4));copia.style.width=ancho+'px';
+    hoja.scrollLeft=cx*hoja.scrollWidth-hoja.clientWidth/2;hoja.scrollTop=cy*hoja.scrollHeight-hoja.clientHeight/2;};
+  const crear=()=>{visor=document.createElement('dialog');visor.className='visor';visor.setAttribute('aria-label','Figura ampliada');
+    visor.innerHTML='<div class="barra"><button type="button" aria-label="Alejar">−</button><button type="button" aria-label="Acercar">+</button><button type="button">Ver entera</button><button type="button" class="cerrar">Cerrar</button></div><div class="fig" tabindex="0" role="group" aria-label="Desliza para recorrer la figura"></div>';
+    const [menos,mas,toda,cerrar]=visor.querySelectorAll('button');hoja=visor.querySelector('.fig');
+    menos.onclick=()=>poner(ancho/1.3);mas.onclick=()=>poner(ancho*1.3);
+    toda.onclick=()=>{const v=copia.viewBox.baseVal;poner(Math.min(hoja.clientWidth-24,(hoja.clientHeight-24)*v.width/v.height));};
+    cerrar.onclick=()=>visor.close();visor.addEventListener('close',()=>{hoja.textContent='';document.documentElement.style.overflow='';});
+    document.body.appendChild(visor);};
+  const abrir=svg=>{if(!visor)crear();const l=letra(svg);vb=l.v;copia=svg.cloneNode(true);hoja.replaceChildren(copia);
+    visor.showModal();document.documentElement.style.overflow='hidden';
+    poner(Math.max(hoja.clientWidth-24,vb*COMODA/l.m));hoja.scrollLeft=0;hoja.scrollTop=0;};
+  if(!window.HTMLDialogElement)return;
+  const iniciar=()=>{medir();let t;window.addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(medir,150);});};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',iniciar);else iniciar();
+})();
+
 /* Fórmulas: KaTeX dibuja cada .math (en línea) y .math-display (en bloque). Sin KaTeX queda el TeX legible.
    Un laboratorio que escribe fórmulas nuevas llama a Lab.renderMath(su_contenedor). */
 function renderMath(raiz){

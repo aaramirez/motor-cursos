@@ -221,3 +221,10 @@ def test_figuras_se_reducen_al_ancho_sin_desplazamiento_lateral():
     css = (Path(__file__).resolve().parent.parent / "motor" / "assets" / "curso.css").read_text(encoding="utf-8")
     assert ".fig .lienzo{overflow-x:auto}" not in css
     assert ".fig .lienzo svg:not(.katex svg){min-width:0 !important;max-width:100%}" in css
+
+
+def test_figuras_a_todo_el_ancho_en_celular_y_con_boton_ampliar():
+    css = (Path(motor.__file__).parent / "assets" / "curso.css").read_text(encoding="utf-8")
+    js = (Path(motor.__file__).parent / "assets" / "lab.js").read_text(encoding="utf-8")
+    assert "section>.fig{--sangria:" in css and ".visor .fig{display:block;overflow:auto" in css
+    assert "Ampliar la figura" in js and "showModal" in js

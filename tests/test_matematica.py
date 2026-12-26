@@ -217,3 +217,16 @@ def test_referencia_a_otro_capitulo_no_duplica_la_extension():
     assert 'href="#c02-def"' in motor.resolver_refs("\x03c02-def\x03", {"c02-def": ("D", "02-x")}, "02-x.html")
     reg = [{"capitulo": "2", "archivo": "02-x.html", "id": "c02-def", "etiqueta": "Definición 2.1", "nombre": ""}]
     assert 'href="02-x.html#c02-def"' in motor.indice_enunciados(reg)
+
+
+def test_demostracion_con_un_solo_cuadro_final():
+    def pinta(t):
+        return motor.render_cuerpo(fuentes(Path(".")), t.split("\n"), [])
+
+    for fin in (r"Listo. $\blacksquare$", "Listo. ∎", r"Listo $$a=b.\quad\blacksquare$$", "Listo $$\na=b.\\ \\blacksquare\n$$"):
+        html = pinta(f":::demostracion\nPrimero.\n\n{fin}\n:::")
+        assert "blacksquare" not in html and html.count("∎") == 1 and "Listo" in html, fin
+        assert "quad" not in html
+    # En medio del texto o fuera de una demostración no se toca
+    assert "blacksquare" in pinta(":::demostracion\nCaso 1. $\\blacksquare$\n\nCaso 2.\n:::")
+    assert "blacksquare" in pinta("Fin. $\\blacksquare$")

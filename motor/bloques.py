@@ -102,6 +102,9 @@ def directiva(fuentes: Fuentes, nombre: str, attrs: dict, texto: str, scripts: l
     if nombre == "demostracion":
         de = f" · \x03{attrs['de']}\x03" if attrs.get("de") else ""
         abierta = " open" if "abierta" in attrs else ""
+        # El motor pone el ∎: si el texto ya termina en uno, sale una sola vez
+        texto = re.sub(r"\s*(?:\$\s*\\(?:blacksquare|square|qed)\s*\$|[∎■])\s*\Z", "", texto)
+        texto = re.sub(r"(?:\\q?quad|\\[ ,;]|\s)*\\blacksquare\s*(\${1,2})\s*\Z", r"\1", texto)
         return (f'<details class="demostracion"{abierta}><summary>Demostración{de}</summary>{md_a_html(texto)}'
                 '<p class="qed" aria-hidden="true">∎</p></details>')
     if nombre in ("pista", "solucion"):
