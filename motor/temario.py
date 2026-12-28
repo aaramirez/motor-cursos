@@ -145,9 +145,9 @@ def generar(fuente: Path, sitio: Path | None = None) -> int:
             i += 1
             n = f"{i:02d}"
             archivo = f"{n}-{c['slug']}"
-            p = Pagina(slug=c["slug"], archivo=archivo, numero=n, corto=c["corto"], titulo=c["titulo"],
+            p = Pagina(slug=c["slug"], archivo=archivo, numero=n, corto=c["corto"], titulo=_inline(c["titulo"]),
                        etapa=parte["numero"], resumen=c["resumen"], descripcion=descripcion,
-                       rotulo=f"CAPÍTULO {n} DE {len(caps)}", tarjeta=c["titulo"])
+                       rotulo=f"CAPÍTULO {n} DE {len(caps)}", tarjeta=_inline(c["titulo"]))
             ruta = fuente / "capitulos" / f"{archivo}.md"
             if not ruta.exists():
                 p.en_preparacion = True
@@ -156,7 +156,7 @@ def generar(fuente: Path, sitio: Path | None = None) -> int:
                 num = Numeracion(capitulo=str(i), archivo=f"{archivo}.html", refs=refs, registro=registro)
                 p.contenido = render_cuerpo(fuentes, _sin_titulo(lineas), p.scripts, textos=textos, num=num)
                 # La entrada admite el Markdown en línea del cuerpo: **negrita**, *cursiva*, $fórmula$, enlaces
-                p.titulo, p.lede = ficha.get("titulo", c["titulo"]), _inline(ficha.get("lede", ""))
+                p.titulo, p.lede = _inline(ficha.get("titulo", c["titulo"])), _inline(ficha.get("lede", ""))
                 p.titulo_pagina = f"{c['corto']} · {nombre}"
                 p.resumen = ficha.get("resumen", c["resumen"])
             paginas.append(p)

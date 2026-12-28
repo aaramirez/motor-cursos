@@ -132,3 +132,21 @@ def test_lede_del_capitulo_admite_markdown_y_formulas(tmp_path):
     assert '<span class="math">t</span>' in lede and "$" not in lede
     assert '<a href="02-dos.html">cap. 2</a>' in lede
     assert "katex" in html.lower()  # la fórmula de la entrada basta para cargar KaTeX
+
+
+def test_titulo_del_capitulo_admite_cursiva(tmp_path):
+    fuente = tmp_path / "prueba-source"
+    (fuente / "capitulos").mkdir(parents=True)
+    t = {**TEMARIO, "partes": [{**TEMARIO["partes"][0], "capitulos": [
+        {**TEMARIO["partes"][0]["capitulos"][0], "titulo": "El *core* y sus <partes>"},
+        TEMARIO["partes"][0]["capitulos"][1]]}, TEMARIO["partes"][1]]}
+    (fuente / "temario.yml").write_text(yaml.safe_dump(t, allow_unicode=True), encoding="utf-8")
+    (fuente / "capitulos" / "01-uno.md").write_text(
+        '---\ntitulo: "El *core* en el banco"\n---\n\n# Uno\n\n## Sección A\n\nTexto.\n', encoding="utf-8")
+    generar(fuente, tmp_path / "prueba")
+    html = (tmp_path / "prueba" / "01-uno.html").read_text(encoding="utf-8")
+    assert "<h1>El <i>core</i> en el banco</h1>" in html
+    portada = (tmp_path / "prueba" / "index.html").read_text(encoding="utf-8")
+    assert "<b>El <i>core</i> y sus &lt;partes&gt;</b>" in portada and "*core*" not in portada
+    md = (tmp_path / "prueba" / "01-uno.md").read_text(encoding="utf-8")
+    assert "# El core en el banco" in md or "# El *core* en el banco" in md
